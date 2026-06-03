@@ -23,7 +23,9 @@ export function resolvedModelName(r: AnyModel | null): string {
         : "HTTP Request"
       : r.model === "websocket_request"
         ? "WebSocket Request"
-        : "gRPC Request";
+        : r.model === "mcp_request"
+          ? "MCP Request"
+          : "gRPC Request";
   }
 
   // GRPC gets nice short names

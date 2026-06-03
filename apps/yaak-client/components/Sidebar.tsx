@@ -8,6 +8,7 @@ import type {
   Folder,
   GrpcRequest,
   HttpRequest,
+  McpRequest,
   ModelPayload,
   WebsocketRequest,
   Workspace,
@@ -52,10 +53,7 @@ import { deepEqualAtom } from "../lib/atoms";
 import { showConfirm } from "../lib/confirm";
 import { deleteModelWithConfirm } from "../lib/deleteModelWithConfirm";
 import { showDialog } from "../lib/dialog";
-import {
-  gitWorktreeStatusByModelIdAtom,
-  gitWorktreeStatusFamily,
-} from "../lib/gitWorktreeStatus";
+import { gitWorktreeStatusByModelIdAtom, gitWorktreeStatusFamily } from "../lib/gitWorktreeStatus";
 import { jotaiStore } from "../lib/jotai";
 import { resolvedModelName } from "../lib/resolvedModelName";
 import { isSidebarFocused } from "../lib/scopes";
@@ -90,13 +88,14 @@ const collapsedFamily = atomFamily((treeId: string) => {
   return atomWithKVStorage<Record<string, boolean>>(key, {});
 });
 
-type SidebarModel = Workspace | Folder | HttpRequest | GrpcRequest | WebsocketRequest;
+type SidebarModel = Workspace | Folder | HttpRequest | GrpcRequest | WebsocketRequest | McpRequest;
 function isSidebarLeafModel(m: AnyModel): boolean {
   const modelMap: Record<Exclude<SidebarModel["model"], "workspace">, null> = {
     http_request: null,
     grpc_request: null,
     websocket_request: null,
     folder: null,
+    mcp_request: null,
   };
   return m.model in modelMap;
 }
@@ -398,7 +397,8 @@ function Sidebar({ className }: { className?: string }) {
         (i) =>
           i.model === "http_request" ||
           i.model === "grpc_request" ||
-          i.model === "websocket_request",
+          i.model === "websocket_request" ||
+          i.model === "mcp_request",
       );
 
       const initialItems: ContextMenuProps["items"] = [
@@ -922,7 +922,10 @@ const sidebarGitStatusByModelIdAtom = atom<Record<string, GitStatus>>((get) => {
 
 const sidebarGitStatusFamily = atomFamily(
   (modelId: string) =>
-    selectAtom(sidebarGitStatusByModelIdAtom, (statusByModelId) => statusByModelId[modelId] ?? null),
+    selectAtom(
+      sidebarGitStatusByModelIdAtom,
+      (statusByModelId) => statusByModelId[modelId] ?? null,
+    ),
   Object.is,
 );
 

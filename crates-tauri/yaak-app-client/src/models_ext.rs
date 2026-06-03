@@ -154,6 +154,7 @@ pub(crate) fn models_upsert<R: Runtime>(
         AnyModel::Plugin(m) => db.upsert_plugin(&m, source)?.id,
         AnyModel::Settings(m) => db.upsert_settings(&m, source)?.id,
         AnyModel::WebsocketRequest(m) => db.upsert_websocket_request(&m, source)?.id,
+        AnyModel::McpRequest(m) => db.upsert_mcp_request(&m, source)?.id,
         AnyModel::Workspace(m) => db.upsert_workspace(&m, source)?.id,
         AnyModel::WorkspaceMeta(m) => db.upsert_workspace_meta(&m, source)?.id,
         a => return Err(GenericError(format!("Cannot upsert AnyModel {a:?})"))),

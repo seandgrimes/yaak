@@ -1,4 +1,4 @@
-import type { HttpRequest, WebsocketRequest } from "@yaakapp-internal/models";
+import type { HttpRequest, McpRequest, WebsocketRequest } from "@yaakapp-internal/models";
 import type { GrpcRequest } from "@yaakapp-internal/sync";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
@@ -42,7 +42,7 @@ export function getCreateDropdownItems({
   hideIcons?: boolean;
   folderId?: string | null;
   workspaceId: string | null;
-  activeRequest: HttpRequest | GrpcRequest | WebsocketRequest | null;
+  activeRequest: HttpRequest | GrpcRequest | WebsocketRequest | McpRequest | null;
   onCreate?: (
     model: "http_request" | "grpc_request" | "websocket_request" | "mcp_request" | "folder",
     id: string,
@@ -103,12 +103,13 @@ export function getCreateDropdownItems({
       label: "MCP",
       leftSlot: hideIcons ? undefined : <Icon icon="plus" />,
       onSelect: async () => {
-        // const id = await createRequestAndNavigate({
-        //   model: 'mcp_request',
-        //   workspaceId,
-        //   folderId
-        // });
-        return Promise.resolve();
+        console.log("MCP");
+        const id = await createRequestAndNavigate({
+          model: "mcp_request",
+          workspaceId,
+          folderId,
+        });
+        onCreate?.("mcp_request", id);
       },
     },
     ...((hideFolder

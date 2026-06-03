@@ -1,11 +1,16 @@
-import type { GrpcRequest, HttpRequest, WebsocketRequest } from "@yaakapp-internal/models";
+import type {
+  GrpcRequest,
+  HttpRequest,
+  McpRequest,
+  WebsocketRequest,
+} from "@yaakapp-internal/models";
 import { settingsAtom } from "@yaakapp-internal/models";
 import classNames from "classnames";
 import { useAtomValue } from "jotai";
 import { memo } from "react";
 
 interface Props {
-  request: HttpRequest | GrpcRequest | WebsocketRequest;
+  request: HttpRequest | GrpcRequest | WebsocketRequest | McpRequest;
   className?: string;
   short?: boolean;
   noAlias?: boolean;
@@ -23,6 +28,7 @@ const methodNames: Record<string, string> = {
   graphql: "GQL",
   grpc: "GRPC",
   websocket: "WS",
+  mcp: "MCP",
 };
 
 export const HttpMethodTag = memo(function HttpMethodTag({
@@ -38,7 +44,12 @@ export const HttpMethodTag = memo(function HttpMethodTag({
         ? "grpc"
         : request.model === "websocket_request"
           ? "websocket"
-          : request.method;
+          : request.model === "mcp_request"
+            ? "mcp"
+            : request.method;
+
+  console.log(`Method: ${method}`);
+  console.log(request);
 
   return <HttpMethodTagRaw method={method} className={className} short={short} />;
 });
@@ -72,6 +83,7 @@ export function HttpMethodTagRaw({
         !colored && "text-text-subtle",
         colored && m === "GRAPHQL" && "text-info",
         colored && m === "WEBSOCKET" && "text-info",
+        colored && m === "MCP" && "text-info",
         colored && m === "GRPC" && "text-info",
         colored && m === "QUERY" && "text-text-subtle",
         colored && m === "OPTIONS" && "text-info",

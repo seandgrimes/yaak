@@ -20,7 +20,9 @@ export type AnyModel =
   | WebsocketEvent
   | WebsocketRequest
   | Workspace
-  | WorkspaceMeta;
+  | WorkspaceMeta
+  | McpRequest
+  | McpConnection;
 
 export type ClientCertificate = {
   host: string;
@@ -326,6 +328,52 @@ export type KeyValue = {
   key: string;
   namespace: string;
   value: string;
+};
+
+export type McpConnection = {
+  model: "mcp_connection";
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  workspaceId: string;
+  requestId: string;
+  elapsed: number;
+  error: string | null;
+  headers: Array<HttpResponseHeader>;
+  state: McpConnectionState;
+  status: number;
+  url: string;
+};
+
+export type McpConnectionState = "initialized" | "connected" | "closed";
+
+export type McpRequest = {
+  model: "mcp_request";
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+  workspaceId: string;
+  folderId: string | null;
+  authentication: Record<string, any>;
+  authenticationType: string | null;
+  description: string;
+  headers: Array<HttpRequestHeader>;
+  body: string;
+  bodyType: string | null;
+  method: string;
+  name: string;
+  selectedTool: string | null;
+  sortPriority: number;
+  url: string;
+  /**
+   * URL parameters used for both path placeholders (`:id`) and query string entries.
+   */
+  urlParameters: Array<HttpUrlParameter>;
+  settingSendCookies: InheritedBoolSetting;
+  settingStoreCookies: InheritedBoolSetting;
+  settingValidateCertificates: InheritedBoolSetting;
+  settingFollowRedirects: InheritedBoolSetting;
+  settingRequestTimeout: InheritedBoolSetting;
 };
 
 export type ModelPayload = {

@@ -19,6 +19,8 @@ export function newStoreData(): ModelStoreData {
     websocket_connection: {},
     websocket_event: {},
     websocket_request: {},
+    mcp_request: {},
+    mcp_connection: {},
     workspace: {},
     workspace_meta: {},
   };

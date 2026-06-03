@@ -1,7 +1,7 @@
 use super::dedupe_headers;
 use crate::client_db::ClientDb;
 use crate::error::Result;
-use crate::models::{AnyModel, Folder, FolderIden, HttpRequestHeader, ResolvedHttpRequestSettings, ResolvedSetting, WebsocketRequest, WebsocketRequestIden};
+use crate::models::{AnyModel, Folder, FolderIden, HttpRequestHeader, McpRequest, ResolvedHttpRequestSettings, ResolvedSetting, WebsocketRequest, WebsocketRequestIden};
 use crate::util::UpdateSource;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -59,6 +59,12 @@ impl<'a> ClientDb<'a> {
         websocket_request.sort_priority = websocket_request.sort_priority + 0.001;
         self.upsert(&websocket_request, source)
     }
+    
+    pub fn upsert_mcp_request(
+        &self,
+        mcp_request: &McpRequest,
+        source: &UpdateSource,
+    ) -> Result<McpRequest> { self.upsert(mcp_request, source) }
 
     pub fn upsert_websocket_request(
         &self,

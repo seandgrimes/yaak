@@ -44,6 +44,7 @@ import Sidebar from "./Sidebar";
 import { SidebarActions } from "./SidebarActions";
 import { WebsocketRequestLayout } from "./WebsocketRequestLayout";
 import { WorkspaceHeader } from "./WorkspaceHeader";
+import { McpRequestLayout } from "./McpRequestLayout";
 
 const body = { gridArea: "body" };
 
@@ -170,6 +171,8 @@ function WorkspaceBody() {
     );
   }
 
+  console.log("Workspace component executing");
+
   if (activeRequest?.model === "grpc_request") {
     return <GrpcConnectionLayout style={body} />;
   }
@@ -178,6 +181,10 @@ function WorkspaceBody() {
   }
   if (activeRequest?.model === "http_request") {
     return <HttpRequestLayout activeRequest={activeRequest} style={body} />;
+  }
+  if (activeRequest?.model === "mcp_request") {
+    console.log("mcp_request being handled");
+    return <McpRequestLayout style={body} activeRequest={activeRequest} />;
   }
   if (activeFolder != null) {
     return <FolderLayout folder={activeFolder} style={body} />;
