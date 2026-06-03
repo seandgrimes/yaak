@@ -1248,6 +1248,240 @@ impl UpsertModelInfo for HttpRequest {
 #[derive(Debug, Clone, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export, export_to = "gen_models.ts")]
+pub enum McpConnectionState {
+    Initialized,
+    Connected,
+    Closed
+}
+
+impl Default for McpConnectionState {
+    fn default() -> Self { Self::Initialized }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default, TS)]
+#[serde(default, rename_all = "camelCase")]
+#[ts(export, export_to = "gen_models.ts")]
+#[enum_def(table_name = "mcp_connections")]
+pub struct McpConnection {
+    #[ts(type = "\"mcp_connection\"")]
+    pub model: String,
+    pub id: String,
+    pub created_at: NaiveDateTime,
+    pub updated_at: NaiveDateTime,
+    pub workspace_id: String,
+    pub request_id: String,
+
+    pub elapsed: i32,
+    pub error: Option<String>,
+    pub headers: Vec<HttpResponseHeader>,
+    pub state: McpConnectionState,
+    pub status: i32,
+    pub url: String,
+}
+
+impl UpsertModelInfo for McpConnection {
+    fn table_name() -> impl IntoTableRef + IntoIden { McpConnectionIden::Table }
+
+    fn id_column() -> impl IntoIden + Eq + Clone { McpConnectionIden::Id }
+
+    fn generate_id() -> String { generate_prefixed_id("mc") }
+
+    fn order_by() -> (impl IntoColumnRef, Order) { (McpConnectionIden::CreatedAt, Desc) }
+
+    fn get_id(&self) -> String { self.id.clone() }
+
+    fn insert_values(
+        self,
+        source: &UpdateSource,
+    ) -> DbResult<Vec<(impl IntoIden + Eq, impl Into<SimpleExpr>)>> {
+        use McpConnectionIden::*;
+        Ok(vec![
+            (CreatedAt, upsert_date(source, self.created_at)),
+            (UpdatedAt, upsert_date(source, self.updated_at)),
+            (WorkspaceId, self.workspace_id.into()),
+            (RequestId, self.request_id.into()),
+            (Elapsed, self.elapsed.into()),
+            (Error, self.error.into()),
+            (Headers, serde_json::to_string(&self.headers)?.into()),
+            (State, serde_json::to_value(&self.state)?.as_str().into()),
+            (Status, self.status.into()),
+            (Url, self.url.into())
+        ])
+    }
+
+    fn update_columns() -> Vec<impl IntoIden> {
+        vec![
+            McpConnectionIden::UpdatedAt,
+            McpConnectionIden::Elapsed,
+            McpConnectionIden::Error,
+            McpConnectionIden::Headers,
+            McpConnectionIden::State,
+            McpConnectionIden::Status,
+            McpConnectionIden::Url,
+        ]
+    }
+
+    fn from_row(row: &Row) -> rusqlite::Result<Self>
+    where
+        Self: Sized,
+    {
+        let headers: String = row.get("headers")?;
+        let state: String = row.get("state")?;
+        Ok(Self {
+            id: row.get("id")?,
+            model: row.get("model")?,
+            workspace_id: row.get("workspace_id")?,
+            request_id: row.get("request_id")?,
+            created_at: row.get("created_at")?,
+            updated_at: row.get("updated_at")?,
+            url: row.get("url")?,
+            headers: serde_json::from_str(headers.as_str()).unwrap_or_default(),
+            elapsed: row.get("elapsed")?,
+            error: row.get("error")?,
+            state: serde_json::from_str(format!(r#""{state}""#).as_str()).unwrap(),
+            status: row.get("status")?,
+        })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default, JsonSchema, TS)]
+#[serde(default, rename_all = "camelCase")]
+#[ts(export, export_to = "gen_models.ts")]
+#[enum_def(table_name = "mcp_requests")]
+pub struct McpRequest {
+    #[ts(type = "\"mcp_request\"")]
+    pub model: String,
+    pub id: String,
+    pub created_at: NaiveDateTime,
+    pub updated_at: NaiveDateTime,
+    pub workspace_id: String,
+    pub folder_id: Option<String>,
+
+    #[ts(type = "Record<string, any>")]
+    pub authentication: BTreeMap<String, Value>,
+    pub authentication_type: Option<String>,
+    pub description: String,
+    pub headers: Vec<HttpRequestHeader>,
+    pub body: String,
+    pub name: String,
+    pub selected_tool: Option<String>,
+    pub sort_priority: f64,
+    pub url: String,
+    /// URL parameters used for both path placeholders (`:id`) and query string entries.
+    pub url_parameters: Vec<HttpUrlParameter>,
+    pub setting_send_cookies: InheritedBoolSetting,
+    pub setting_store_cookies: InheritedBoolSetting,
+    pub setting_validate_certificates: InheritedBoolSetting,
+    pub setting_follow_redirects: InheritedBoolSetting,
+    pub setting_request_timeout: InheritedBoolSetting,
+
+}
+
+impl UpsertModelInfo for McpRequest {
+    fn table_name() -> impl IntoTableRef + IntoIden { McpRequestIden::Table }
+
+    fn id_column() -> impl IntoIden + Eq + Clone { McpRequestIden::Id }
+
+    /// Todo: Determine if we need a different prefix
+    fn generate_id() -> String { generate_prefixed_id("rq") }
+
+    fn order_by() -> (impl IntoColumnRef, Order) { (McpRequestIden::CreatedAt, Desc) }
+
+    fn get_id(&self) -> String { self.id.to_string() }
+
+    fn insert_values(
+        self,
+        source: &UpdateSource,
+    ) -> DbResult<Vec<(impl IntoIden + Eq, impl Into<SimpleExpr>)>> {
+        use McpRequestIden::*;
+        Ok(vec![
+            (CreatedAt, upsert_date(source, self.created_at)),
+            (UpdatedAt, upsert_date(source, self.updated_at)),
+            (WorkspaceId, self.workspace_id.into()),
+            (FolderId, self.folder_id.into()),
+            (Name, self.name.into()),
+            (Description, self.description.into()),
+            (Url, self.url.into()),
+            (UrlParameters, serde_json::to_string(&self.url_parameters)?.into()),
+            (Body, serde_json::to_string(&self.body)?.into()),
+            (SelectedTool, self.selected_tool.into()),
+            (Authentication, serde_json::to_string(&self.authentication)?.into()),
+            (AuthenticationType, self.authentication_type.into()),
+            (Headers, serde_json::to_string(&self.headers)?.into()),
+            (SortPriority, self.sort_priority.into()),
+            (SettingSendCookies, serde_json::to_string(&self.setting_send_cookies)?.into()),
+            (SettingStoreCookies, serde_json::to_string(&self.setting_store_cookies)?.into()),
+            (SettingValidateCertificates, serde_json::to_string(&self.setting_validate_certificates)?.into()),
+            (SettingFollowRedirects, serde_json::to_string(&self.setting_follow_redirects)?.into()),
+            (SettingRequestTimeout, serde_json::to_string(&self.setting_request_timeout)?.into()),
+
+        ])
+    }
+
+    fn update_columns() -> Vec<impl IntoIden> {
+        use McpRequestIden::*;
+        vec![
+            UpdatedAt,
+            WorkspaceId,
+            Name,
+            Description,
+            FolderId,
+            Headers,
+            Body,
+            SelectedTool,
+            Authentication,
+            AuthenticationType,
+            Url,
+            UrlParameters,
+            SortPriority,
+            SettingSendCookies,
+            SettingStoreCookies,
+            SettingValidateCertificates,
+            SettingFollowRedirects,
+            SettingRequestTimeout,
+        ]
+    }
+
+    fn from_row(row: &Row) -> rusqlite::Result<Self> {
+        let url_parameters: String = row.get("url_parameters")?;
+        let body: String = row.get("body")?;
+        let authentication: String = row.get("authentication")?;
+        let headers: String = row.get("headers")?;
+        let setting_send_cookies: String = row.get("setting_send_cookies")?;
+        let setting_store_cookies: String = row.get("setting_store_cookies")?;
+        let setting_validate_certificates: String = row.get("setting_validate_certificates")?;
+        let setting_follow_redirects: String = row.get("setting_follow_redirects")?;
+        let setting_request_timeout: String = row.get("setting_request_timeout")?;
+        Ok(Self {
+            id: row.get("id")?,
+            model: row.get("model")?,
+            workspace_id: row.get("workspace_id")?,
+            created_at: row.get("created_at")?,
+            updated_at: row.get("updated_at")?,
+            authentication: serde_json::from_str(authentication.as_str()).unwrap_or_default(),
+            authentication_type: row.get("authentication_type")?,
+            body: serde_json::from_str(body.as_str()).unwrap_or_default(),
+            description: row.get("description")?,
+            folder_id: row.get("folder_id")?,
+            headers: serde_json::from_str(headers.as_str()).unwrap_or_default(),
+            name: row.get("name")?,
+            sort_priority: row.get("sort_priority")?,
+            url: row.get("url")?,
+            url_parameters: serde_json::from_str(url_parameters.as_str()).unwrap_or_default(),
+            setting_send_cookies: serde_json::from_str(&setting_send_cookies).unwrap_or_default(),
+            setting_store_cookies: serde_json::from_str(&setting_store_cookies).unwrap_or_default(),
+            setting_validate_certificates: serde_json::from_str(&setting_validate_certificates).unwrap_or_default(),
+            setting_follow_redirects: serde_json::from_str(&setting_follow_redirects).unwrap_or_default(),
+            setting_request_timeout: serde_json::from_str(&setting_request_timeout).unwrap_or_default(),
+            selected_tool: row.get("selected_tool")?,
+        })
+
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export, export_to = "gen_models.ts")]
 pub enum WebsocketConnectionState {
     Initialized,
     Connected,
@@ -2762,6 +2996,8 @@ define_any_model! {
     WebsocketRequest,
     Workspace,
     WorkspaceMeta,
+    McpRequest,
+    McpConnection
 }
 
 impl<'de> Deserialize<'de> for AnyModel {
@@ -2783,6 +3019,8 @@ impl<'de> Deserialize<'de> for AnyModel {
             Some(m) if m == "grpc_event" => GrpcEvent(fv(value).unwrap()),
             Some(m) if m == "grpc_request" => GrpcRequest(fv(value).unwrap()),
             Some(m) if m == "http_request" => HttpRequest(fv(value).unwrap()),
+            Some(m) if m == "mcp_request" => McpRequest(fv(value).unwrap()),
+            Some(m) if m == "mcp_connection" => McpConnection(fv(value).unwrap()),
             Some(m) if m == "http_response" => HttpResponse(fv(value).unwrap()),
             Some(m) if m == "http_response_event" => HttpResponseEvent(fv(value).unwrap()),
             Some(m) if m == "key_value" => KeyValue(fv(value).unwrap()),
@@ -2826,6 +3064,7 @@ impl AnyModel {
             AnyModel::GrpcRequest(v) => compute_name(&v.name, &v.url, "gRPC Request"),
             AnyModel::HttpRequest(v) => compute_name(&v.name, &v.url, "HTTP Request"),
             AnyModel::WebsocketRequest(v) => compute_name(&v.name, &v.url, "WebSocket Request"),
+            AnyModel::McpRequest(v) => compute_name(&v.name, &v.url, "MCP Request"),
             AnyModel::Workspace(v) => v.name,
             _ => "No Name".to_string(),
         }
