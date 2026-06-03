@@ -359,6 +359,7 @@ pub fn apply_sync_ops(
     let mut http_requests_to_upsert = Vec::new();
     let mut grpc_requests_to_upsert = Vec::new();
     let mut websocket_requests_to_upsert = Vec::new();
+    let mut mcp_requests_to_upsert = Vec::new();
 
     for op in sync_ops {
         // Only apply things if workspace ID matches
@@ -410,6 +411,7 @@ pub fn apply_sync_ops(
                     SyncModel::HttpRequest(m) => http_requests_to_upsert.push(m),
                     SyncModel::WebsocketRequest(m) => websocket_requests_to_upsert.push(m),
                     SyncModel::Workspace(m) => workspaces_to_upsert.push(m),
+                    SyncModel::McpRequest(m) => mcp_requests_to_upsert.push(m),
                 };
                 SyncStateOp::Create {
                     model_id,
@@ -426,6 +428,7 @@ pub fn apply_sync_ops(
                     SyncModel::GrpcRequest(m) => grpc_requests_to_upsert.push(m),
                     SyncModel::HttpRequest(m) => http_requests_to_upsert.push(m),
                     SyncModel::WebsocketRequest(m) => websocket_requests_to_upsert.push(m),
+                    SyncModel::McpRequest(m) => mcp_requests_to_upsert.push(m),
                     SyncModel::Workspace(m) => workspaces_to_upsert.push(m),
                 }
                 SyncStateOp::Update {
@@ -566,6 +569,9 @@ fn delete_model(db: &ClientDb, model: &SyncModel) -> Result<()> {
         }
         SyncModel::WebsocketRequest(m) => {
             db.delete_websocket_request(&m, &UpdateSource::Sync)?;
+        },
+        SyncModel::McpRequest(m) => {
+            db.delete_mcp_request(&m, &UpdateSource::Sync)?;
         }
     };
     Ok(())

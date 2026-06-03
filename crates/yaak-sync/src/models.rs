@@ -8,9 +8,7 @@ use sha1::{Digest, Sha1};
 use std::fs;
 use std::path::Path;
 use ts_rs::TS;
-use yaak_models::models::{
-    AnyModel, Environment, Folder, GrpcRequest, HttpRequest, WebsocketRequest, Workspace,
-};
+use yaak_models::models::{AnyModel, Environment, Folder, GrpcRequest, HttpRequest, McpRequest, WebsocketRequest, Workspace};
 
 #[derive(Debug, Clone, PartialEq, Serialize, TS)]
 #[serde(rename_all = "snake_case", tag = "type")]
@@ -22,6 +20,7 @@ pub enum SyncModel {
     HttpRequest(HttpRequest),
     GrpcRequest(GrpcRequest),
     WebsocketRequest(WebsocketRequest),
+    McpRequest(McpRequest),
 }
 
 impl<'de> Deserialize<'de> for SyncModel {
@@ -67,6 +66,10 @@ impl<'de> Deserialize<'de> for SyncModel {
             "websocket_request" => {
                 let x: WebsocketRequest = spte::deserialize(v).map_err(serde::de::Error::custom)?;
                 Ok(SyncModel::WebsocketRequest(x))
+            },
+            "mcp_request" => {
+                let x: McpRequest = spte::deserialize(v).map_err(serde::de::Error::custom)?;
+                Ok(SyncModel::McpRequest(x))
             }
             other => Err(serde::de::Error::unknown_variant(
                 other,
@@ -164,6 +167,7 @@ impl SyncModel {
             SyncModel::HttpRequest(m) => m.id,
             SyncModel::GrpcRequest(m) => m.id,
             SyncModel::WebsocketRequest(m) => m.id,
+            SyncModel::McpRequest(m) => m.id,
         }
     }
 
@@ -175,6 +179,7 @@ impl SyncModel {
             SyncModel::HttpRequest(m) => m.workspace_id,
             SyncModel::GrpcRequest(m) => m.workspace_id,
             SyncModel::WebsocketRequest(m) => m.workspace_id,
+            SyncModel::McpRequest(m) => m.workspace_id,
         }
     }
 
@@ -186,6 +191,7 @@ impl SyncModel {
             SyncModel::HttpRequest(m) => m.updated_at,
             SyncModel::GrpcRequest(m) => m.updated_at,
             SyncModel::WebsocketRequest(m) => m.updated_at,
+            SyncModel::McpRequest(m) => m.updated_at,
         }
     }
 }
@@ -200,6 +206,7 @@ impl TryFrom<AnyModel> for SyncModel {
             AnyModel::GrpcRequest(m) => SyncModel::GrpcRequest(m),
             AnyModel::HttpRequest(m) => SyncModel::HttpRequest(m),
             AnyModel::WebsocketRequest(m) => SyncModel::WebsocketRequest(m),
+            AnyModel::McpRequest(m) => SyncModel::McpRequest(m),
             AnyModel::Workspace(m) => SyncModel::Workspace(m),
 
             // Non-sync models
@@ -213,6 +220,7 @@ impl TryFrom<AnyModel> for SyncModel {
             AnyModel::Plugin(m) => return Err(UnknownModel(m.model)),
             AnyModel::Settings(m) => return Err(UnknownModel(m.model)),
             AnyModel::WebsocketConnection(m) => return Err(UnknownModel(m.model)),
+            AnyModel::McpConnection(m) => return Err(UnknownModel(m.model)),
             AnyModel::WebsocketEvent(m) => return Err(UnknownModel(m.model)),
             AnyModel::WorkspaceMeta(m) => return Err(UnknownModel(m.model)),
             AnyModel::SyncState(m) => return Err(UnknownModel(m.model)),
