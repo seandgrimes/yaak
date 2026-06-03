@@ -44,7 +44,7 @@ export function getCreateDropdownItems({
   workspaceId: string | null;
   activeRequest: HttpRequest | GrpcRequest | WebsocketRequest | null;
   onCreate?: (
-    model: "http_request" | "grpc_request" | "websocket_request" | "folder",
+    model: "http_request" | "grpc_request" | "websocket_request" | "mcp_request" | "folder",
     id: string,
   ) => void;
 }): DropdownItem[] {
@@ -97,6 +97,18 @@ export function getCreateDropdownItems({
           folderId,
         });
         onCreate?.("websocket_request", id);
+      },
+    },
+    {
+      label: "MCP",
+      leftSlot: hideIcons ? undefined : <Icon icon="plus" />,
+      onSelect: async () => {
+        // const id = await createRequestAndNavigate({
+        //   model: 'mcp_request',
+        //   workspaceId,
+        //   folderId
+        // });
+        return Promise.resolve();
       },
     },
     ...((hideFolder
